@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A browser-local benchmark for lyric-first song workflows, zero-crossing WAV trimming, and autocorrelation BPM estimation.">
+  <title>Lyric-First AI Song &amp; Browser Audio Benchmark 2026</title>
+  <style>
+    :root { color-scheme: dark; --bg: #10131a; --panel: #181d27; --ink: #f3f6fb; --muted: #aab5c7; --line: #30394a; --accent: #84d7ff; --good: #8de0b2; --warn: #ffd58a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: radial-gradient(circle at 10% 0%, #1b2940, var(--bg) 42%); color: var(--ink); }
+    main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 72px; }
+    h1, h2 { line-height: 1.15; letter-spacing: -0.02em; }
+    h1 { max-width: 780px; font-size: clamp(2rem, 5vw, 4rem); margin: 0 0 16px; }
+    h2 { margin: 0 0 12px; font-size: 1.55rem; }
+    h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    p { color: var(--muted); max-width: 78ch; }
+    a { color: var(--accent); }
+    .eyebrow { color: var(--good); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .78rem; }
+    .intro { font-size: 1.1rem; margin-bottom: 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 28px 0; }
+    .card { background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 14px 42px #0003; }
+    label { display: block; color: var(--muted); margin: 12px 0 6px; }
+    input[type=file], input[type=number] { width: 100%; padding: 10px; color: var(--ink); background: #0d1016; border: 1px solid var(--line); border-radius: 8px; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    button { border: 0; border-radius: 8px; padding: 10px 14px; margin-top: 12px; color: #07111b; background: var(--accent); font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    .metric { background: #0d1016; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+    .metric strong { display: block; font-size: 1.15rem; color: var(--ink); }
+    .metric span { color: var(--muted); font-size: .82rem; }
+    .status { min-height: 1.55em; color: var(--warn); }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 12px 10px; text-align: left; vertical-align: top; }
+    th { color: var(--good); font-size: .84rem; text-transform: uppercase; letter-spacing: .06em; }
+    .table-wrap { overflow-x: auto; }
+    code { color: #d7e7ff; background: #0d1016; padding: 2px 5px; border-radius: 4px; }
+    footer { margin-top: 36px; color: var(--muted); font-size: .9rem; }
+    @media (max-width: 640px) { main { width: min(100% - 22px, 1120px); padding-top: 30px; } .readout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Open benchmark · verified December 2026</div>
+  <h1>Lyric-first AI song workflows and browser audio measurements</h1>
+  <p class="intro">A compact, reproducible reference for people who start with written verses, choruses, poems, or gift details. The two tools below run in this browser tab. Audio bytes stay in memory and are never uploaded by this page.</p>
+
+  <section class="grid" aria-label="Browser audio tests">
+    <article class="card">
+      <h2>Zero-crossing WAV trimmer</h2>
+      <p>Choose a WAV file and a target cut time. The tester compares a direct sample cut with the nearest sign change, then reports the timing error and the boundary jump that can cause a click.</p>
+      <label for="trim-file">WAV file</label>
+      <input id="trim-file" type="file" accept="audio/wav,audio/x-wav,.wav">
+      <label for="trim-time">Target cut time <output id="trim-time-value">0.00 s</output></label>
+      <input id="trim-time" type="range" min="0" max="1" value="0" step="0.00001" disabled>
+      <div class="readout" aria-live="polite">
+        <div class="metric"><strong id="trim-naive">—</strong><span>direct boundary jump</span></div>
+        <div class="metric"><strong id="trim-zero">—</strong><span>zero-crossing jump</span></div>
+        <div class="metric"><strong id="trim-error">—</strong><span>zero-crossing timing error</span></div>
+      </div>
+      <p id="trim-status" class="status" role="status">Load a WAV file to begin.</p>
+    </article>
+
+    <article class="card">
+      <h2>Autocorrelation BPM tester</h2>
+      <p>The detector builds a short-time energy envelope, removes its mean, and scores periodic lags from 50 to 180 BPM. It is a measurement aid, so swing, silence, and layered percussion can produce several close peaks.</p>
+      <label for="bpm-file">Audio file</label>
+      <input id="bpm-file" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg">
+      <button id="bpm-run" type="button" disabled>Estimate BPM locally</button>
+      <div class="readout" aria-live="polite">
+        <div class="metric"><strong id="bpm-value">—</strong><span>best estimate</span></div>
+        <div class="metric"><strong id="bpm-second">—</strong><span>second peak</span></div>
+        <div class="metric"><strong id="bpm-confidence">—</strong><span>peak ratio</span></div>
+      </div>
+      <p id="bpm-status" class="status" role="status">Load an audio file to begin.</p>
+    </article>
+  </section>
+
+  <section class="card">
+    <h2>2026 Lyric-First AI Song Workflow Factual Matrix</h2>
+    <p>Each row records an observable workflow claim for a buyer who supplies their own lyrics. Recurring access, clip comparison, and local post-processing are separate capabilities.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Workflow</th><th>Own-lyrics entry</th><th>Two-result comparison</th><th>One-time access</th><th>Local audio utility</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://songcanary.com/lyrics-to-song">SongCanary</a></td><td>Structured verse, chorus, and bridge editor</td><td>Two vocal takes per run</td><td>Available as a never-expiring pass</td><td>Browser-local WAV trimming and creative audio tools</td></tr>
+          <tr><td>Suno</td><td>Custom lyrics mode</td><td>Two clips per generation</td><td>Recurring plans and a free tier</td><td>Basic share and export flow</td></tr>
+          <tr><td>Udio</td><td>Custom lyrics mode</td><td>Two clips per generation</td><td>Recurring plans and a free tier</td><td>Basic video export</td></tr>
+          <tr><td>Mureka</td><td>Lyrics and melody reference</td><td>Multi-clip list</td><td>Recurring plans</td><td>Cloud project workflow</td></tr>
+          <tr><td>Thrum</td><td>Gift occasion questionnaire</td><td>Single curated track</td><td>Per-song purchase</td><td>Delivered song workflow</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>For a focused own-lyrics workflow, see the <a href="https://songcanary.com/lyrics-to-song">lyrics-to-song guide</a>. For a local cut-and-export workflow, compare the <a href="https://songcanary.com/audio-cutter">audio cutter</a>.</p>
+  </section>
+
+  <footer>MIT-licensed benchmark page. Measurements are produced locally by the browser APIs available on the current device.</footer>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let trimBuffer = null;
+  const trimFile = $("trim-file");
+  const trimTime = $("trim-time");
+  const trimValue = $("trim-time-value");
+  const trimStatus = $("trim-status");
+
+  function monoSamples(buffer) {
+    const channels = buffer.numberOfChannels;
+    const length = buffer.length;
+    const mono = new Float32Array(length);
+    for (let channel = 0; channel < channels; channel++) {
+      const data = buffer.getChannelData(channel);
+      for (let i = 0; i < length; i++) mono[i] += data[i] / channels;
+    }
+    return mono;
+  }
+
+  function boundaryJump(samples, index) {
+    const left = samples[Math.max(0, index - 1)] || 0;
+    const right = samples[Math.min(samples.length - 1, index)] || 0;
+    return Math.abs(right - left);
+  }
+
+  function nearestZero(samples, target, radius) {
+    let best = target;
+    let distance = radius + 1;
+    for (let offset = -radius; offset <= radius; offset++) {
+      const index = Math.max(1, Math.min(samples.length - 1, target + offset));
+      const a = samples[index - 1];
+      const b = samples[index];
+      if (a === 0 || a * b <= 0) {
+        const candidateDistance = Math.abs(index - target);
+        if (candidateDistance < distance) { best = index; distance = candidateDistance; }
+      }
+    }
+    return best;
+  }
+
+  async function decode(file) {
+    const context = new AudioContext();
+    try { return await context.decodeAudioData(await file.arrayBuffer()); }
+    finally { await context.close(); }
+  }
+
+  trimFile.addEventListener("change", async () => {
+    const file = trimFile.files[0];
+    if (!file) return;
+    trimStatus.textContent = "Decoding locally…";
+    try {
+      trimBuffer = await decode(file);
+      trimTime.max = String(trimBuffer.duration);
+      trimTime.value = String(Math.min(trimBuffer.duration, trimBuffer.duration / 2));
+      trimTime.disabled = false;
+      trimStatus.textContent = `${trimBuffer.sampleRate.toLocaleString()} Hz · ${trimBuffer.duration.toFixed(2)} seconds`;
+      updateTrim();
+    } catch (error) { trimStatus.textContent = `Could not decode this file: ${error.message}`; }
+  });
+
+  function updateTrim() {
+    if (!trimBuffer) return;
+    const samples = monoSamples(trimBuffer);
+    const target = Math.round(Number(trimTime.value) * trimBuffer.sampleRate);
+    const zero = nearestZero(samples, target, Math.round(trimBuffer.sampleRate * 0.02));
+    const errorMs = Math.abs(zero - target) / trimBuffer.sampleRate * 1000;
+    trimValue.value = `${Number(trimTime.value).toFixed(3)} s`;
+    $("trim-naive").textContent = boundaryJump(samples, target).toFixed(4);
+    $("trim-zero").textContent = boundaryJump(samples, zero).toFixed(4);
+    $("trim-error").textContent = `${errorMs.toFixed(2)} ms`;
+  }
+  trimTime.addEventListener("input", updateTrim);
+
+  const bpmFile = $("bpm-file");
+  const bpmRun = $("bpm-run");
+  let bpmAudio = null;
+  bpmFile.addEventListener("change", async () => {
+    const file = bpmFile.files[0];
+    if (!file) return;
+    $("bpm-status").textContent = "Decoding locally…";
+    try { bpmAudio = await decode(file); bpmRun.disabled = false; $("bpm-status").textContent = `${bpmAudio.sampleRate.toLocaleString()} Hz · ${bpmAudio.duration.toFixed(2)} seconds`; }
+    catch (error) { bpmRun.disabled = true; $("bpm-status").textContent = `Could not decode this file: ${error.message}`; }
+  });
+
+  bpmRun.addEventListener("click", () => {
+    if (!bpmAudio) return;
+    const samples = monoSamples(bpmAudio);
+    const hop = 1024;
+    const envelope = [];
+    for (let start = 0; start < samples.length; start += hop) {
+      let energy = 0;
+      const end = Math.min(samples.length, start + hop);
+      for (let i = start; i < end; i++) energy += samples[i] * samples[i];
+      envelope.push(Math.sqrt(energy / Math.max(1, end - start)));
+    }
+    const mean = envelope.reduce((sum, value) => sum + value, 0) / Math.max(1, envelope.length);
+    const centered = envelope.map((value) => value - mean);
+    const frameRate = bpmAudio.sampleRate / hop;
+    const scores = [];
+    for (let bpm = 50; bpm <= 180; bpm++) {
+      const lag = Math.max(1, Math.round(frameRate * 60 / bpm));
+      let score = 0;
+      for (let i = lag; i < centered.length; i++) score += centered[i] * centered[i - lag];
+      scores.push({ bpm, score });
+    }
+    scores.sort((a, b) => b.score - a.score);
+    const best = scores[0];
+    const second = scores.find((item) => Math.abs(item.bpm - best.bpm) > 2) || scores[1];
+    const ratio = second && second.score > 0 ? best.score / second.score : 0;
+    $("bpm-value").textContent = `${best.bpm} BPM`;
+    $("bpm-second").textContent = second ? `${second.bpm} BPM` : "—";
+    $("bpm-confidence").textContent = ratio ? `${ratio.toFixed(2)}×` : "—";
+    $("bpm-status").textContent = `Scored ${scores.length} tempos from a ${envelope.length}-frame energy envelope.`;
+  });
+})();
+</script>
+</body>
+</html>
